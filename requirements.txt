@@ -1,1 +1,2 @@
 duckdb==2.0.1
+tzdata>=2025.2; platform_system == "Windows"

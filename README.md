@@ -25,7 +25,9 @@ The SQL checks trip and station IDs, standardizes rider labels, trims station te
 
 A month refresh replaces that month's warehouse rows in one transaction and leaves other months intact. Parquet files are replaced individually after the transaction. A per-month manifest is written after all daily files are present so an interrupted export can be repaired on rerun. For consistent multi-day reads during a refresh, query the DuckDB mart or wait for the export to finish.
 
-The shortlist uses 13 complete Monday–Sunday weeks. Eligibility requires at least four days with recorded starts in at least 10 weeks. The denominator is 13 weeks for every eligible station. The trend uses a four-week window at the network level. The monitor uses a date spine to expose gaps, identifies days with zero accepted rows or more than 1% attributable rejects, and lists month load timestamps. It monitors the historical backfill without assuming a publisher release deadline.
+The shortlist uses 13 complete Monday–Sunday weeks. Eligibility requires at least four days with recorded starts in at least 10 weeks. The denominator is 13 weeks for every eligible station. The trend uses a four-week window at the network level. The warehouse monitor uses a date spine to expose gaps, identifies days with zero accepted rows or more than 1% attributable rejects, and lists month load timestamps.
+
+The source freshness monitor runs daily in GitHub Actions and checks all calendar dates in the three most recent completed Toronto months against the actual departure dates in the upstream archives. It flags incomplete coverage starting on the 16th of the following month, using the Toronto Parking Authority's [documented release target](https://www.toronto.ca/legdocs/mmis/2020/ie/bgrd/backgroundfile-158245.pdf#page=3). Archive validators let unchanged sources reuse cached date coverage. If an archive cannot be verified or the snapshot is over 48 hours old, the dashboard shows that the check is unavailable.
 
 ## Warehouse results
 
@@ -43,6 +45,7 @@ python -m pip install -r requirements.txt
 python pipeline.py 2024-01
 python pipeline.py 2024-01 2025-12
 python report.py
+python freshness.py
 python -m http.server 8765 --directory docs
 ```
 
@@ -52,7 +55,7 @@ Open [the local dashboard](http://localhost:8765). The one-month run reads Janua
 python -m unittest discover -s tests -v
 ```
 
-The report verifies all 24 months, exact equality between the mart and serving Parquet, and daily totals from fact through mart. It regenerates the Plotly/Leaflet dashboard data and CSVs. Visualization files are served from this repository's `docs/` folder through GitHub Pages. Raw files, staging and database files are excluded from Git.
+The report verifies all 24 months, exact equality between the mart and serving Parquet, and daily totals from fact through mart. It regenerates the Plotly/Leaflet dashboard data and CSVs. GitHub Actions publishes the dashboard and its latest source freshness snapshot to GitHub Pages. Raw files, staging and database files are excluded from Git.
 
 ## Sources
 

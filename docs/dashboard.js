@@ -159,6 +159,61 @@ function calculate() {
     : "Select a station to compare this threshold with its observed casual volume.");
 }
 
+async function renderFreshness() {
+  const summary = byId("freshness-status");
+  function unavailable(message) {
+    summary.textContent = "Check unavailable";
+    summary.classList.add("status-unavailable");
+    put("freshness-checked", message);
+  }
+
+  try {
+    const response = await fetch("freshness.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("Source monitor results unavailable");
+    const report = await response.json();
+    const checked = new Date(report.checked_at);
+    if (!Number.isFinite(checked.valueOf())) throw new Error("Invalid freshness timestamp");
+    const checkedLabel = checked.toLocaleString("en-CA", { timeZone: "America/Toronto", timeZoneName: "short" });
+    if (Date.now() - checked.valueOf() > 48 * 60 * 60 * 1000) {
+      unavailable(`Last check: ${checkedLabel}. Results are more than 48 hours old.`);
+      return;
+    }
+
+    const overdue = report.months.filter(month => month.status === "overdue").length;
+    const unknown = report.months.some(month => month.status === "unavailable");
+    const pending = report.months.some(month => month.status === "awaiting");
+    if (overdue) {
+      summary.textContent = `${overdue} overdue`;
+      summary.classList.add("status-overdue");
+    } else if (unknown) {
+      unavailable(`Last check: ${checkedLabel}. Some archives could not be verified.`);
+    } else if (pending) {
+      summary.textContent = "Awaiting publication";
+    } else {
+      summary.textContent = "Up to date";
+      summary.classList.add("status-healthy");
+    }
+    if (!unknown || overdue) put("freshness-checked", `Last checked: ${checkedLabel}`);
+
+    const labels = {
+      complete: "Complete",
+      awaiting: "Awaiting publication",
+      unavailable: "Could not verify",
+    };
+    const tbody = byId("freshness-rows");
+    for (const month of report.months) {
+      const row = tbody.insertRow();
+      cell(row, month.month);
+      cell(row, month.deadline);
+      cell(row, month.published_days === null ? "—" : `${month.published_days} / ${month.expected_days}`);
+      cell(row, labels[month.status] || `${month.days_overdue}d overdue`,
+        month.status === "complete" ? "status-healthy" : `status-${month.status}`);
+    }
+  } catch {
+    unavailable("The source monitor results could not be loaded.");
+  }
+}
+
 function renderHealth() {
   const select = byId("health-select");
   const months = [...new Set(dataset.health.map(day => day.service_date.slice(0, 7)))];
@@ -218,6 +273,7 @@ async function initialize() {
   renderStations();
   renderTrends();
   renderHealth();
+  void renderFreshness();
   for (const field of ["cost", "margin"]) byId(field).addEventListener("input", calculate);
   calculate();
   put("load-status", "");

@@ -66,6 +66,21 @@ def extract_csv(archive, member, target):
                 raise
 
 
+def extract_archive(archive_path, scratch):
+    csvs = []
+    with ZipFile(archive_path) as archive:
+        for member in archive.infolist():
+            name = Path(member.filename)
+            if name.suffix.lower() != ".csv" or any(p.startswith((".", "__MACOSX")) for p in name.parts):
+                continue
+            target = scratch / f"{len(csvs)}.csv"
+            extract_csv(archive, member, target)
+            csvs.append(str(target))
+    if not csvs:
+        raise ValueError(f"No CSV files in {archive_path}")
+    return csvs
+
+
 def stage_archive(db, year, archive_path):
     archive_digest = checksum(archive_path)
     staging_key = archive_digest + "-" + checksum(ROOT / "sql" / "stage.sql")[:12]
@@ -76,18 +91,7 @@ def stage_archive(db, year, archive_path):
     stage.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=stage.parent) as tmp:
         scratch = Path(tmp)
-        csvs = []
-        with ZipFile(archive_path) as archive:
-            for member in archive.infolist():
-                name = Path(member.filename)
-                if name.suffix.lower() != ".csv" or any(p.startswith((".", "__MACOSX")) for p in name.parts):
-                    continue
-                target = scratch / f"{len(csvs)}.csv"
-                extract_csv(archive, member, target)
-                csvs.append(str(target))
-        if not csvs:
-            raise ValueError(f"No CSV files in {archive_path}")
-
+        csvs = extract_archive(archive_path, scratch)
         db.execute("CREATE TEMP TABLE source_parsed AS " + sql("stage"), [csvs, year])
         try:
             partitioned = scratch / "partitioned"

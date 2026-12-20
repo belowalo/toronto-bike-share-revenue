@@ -68,7 +68,11 @@ select { max-width: min(300px, 50vw); }
 .health-panel .table-scroll { max-height: 335px; }
 .health-panel thead { position: sticky; top: 0; }
 .status-healthy { color: var(--green); font-weight: 700; }
-.status-missing, .status-review { color: #963d12; font-weight: 700; }
+.status-missing, .status-review, .status-overdue, .status-unavailable { color: #963d12; font-weight: 700; }
+.freshness-panel { margin-top: 18px; }
+.freshness-status { min-width: max-content; border-radius: 8px; background: #f1f6f0; padding: 6px 11px; }
+.freshness-status.status-overdue, .freshness-status.status-unavailable { background: #fff1e8; }
+.warehouse-intro { margin-top: 18px; }
 footer { border-top: 1px solid var(--line); background: #fff; padding: 16px 0; }
 footer p { color: var(--muted); }
 @media (max-width: 900px) {

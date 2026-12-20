@@ -103,7 +103,19 @@
       <div class="section-head"><div><p class="eyebrow">PIPELINE MONITOR</p><h2>Coverage and data quality</h2></div>
         <a class="outline" href="pipeline-health.csv" download>Download daily checks ↓</a>
       </div>
-      <p class="section-intro">Daily checks cover the last two full archive years in this case study. Review flags identify missing data, zero accepted rows, and rejection rates above 1%.</p>
+      <article class="panel freshness-panel" aria-labelledby="freshness-title">
+        <div class="panel-head">
+          <div><h3 id="freshness-title">New data from Toronto Open Data</h3>
+            <p>The monitor checks trip dates for the three most recent completed months. Missing days are overdue after the 15th of the following month, Toronto time.</p></div>
+          <strong id="freshness-status" class="freshness-status" role="status">Checking…</strong>
+        </div>
+        <p id="freshness-checked"></p>
+        <div class="table-scroll">
+          <table><thead><tr><th scope="col">Trip month</th><th scope="col">Expected by</th><th scope="col">Days published</th><th scope="col">Source status</th></tr></thead>
+          <tbody id="freshness-rows"></tbody></table>
+        </div>
+      </article>
+      <p class="section-intro warehouse-intro">The warehouse checks below cover the 2024–2025 portfolio backfill. Review flags identify missing data, zero accepted rows, and rejection rates above 1%.</p>
       <div class="metrics quality-metrics" aria-label="Pipeline health counts">
         <article><span>Expected daily partitions</span><strong id="expected">—</strong><small>Jan 2024–Dec 2025</small></article>
         <article><span>Missing or flagged days</span><strong id="flagged">—</strong><small id="flags-detail">Across the loaded archives</small></article>
