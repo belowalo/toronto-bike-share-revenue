@@ -1,0 +1,61 @@
+# Toronto Bike Share paid-ride pilot
+
+[Open the interactive dashboard](https://belowalo.github.io/toronto-bike-share-revenue/) · [Pipeline monitor](https://belowalo.github.io/toronto-bike-share-revenue/#quality) · [Download the station shortlist](docs/station-shortlist.csv)
+
+**Business decision.** Which departure stations should Bike Share Toronto investigate for a bike rebalancing pilot, and how many incremental paid rides would cover the weekly cost?
+
+Centre Island Ferry Dock averaged **4,490 casual starts per week** from June 2 through August 31, 2025, followed by Ward's Island Ferry Dock at **1,690** and Centre Island at **1,661**. Six of the top seven were island stations. Start availability and cost discovery at Centre Island Ferry Dock. Include York St / Queens Quay W as a separate mainland candidate and account for the different operating conditions. Stations whose riders can divert between docks should be assigned together in an experiment.
+
+At an illustrative CAD 300 per week and CAD 3 contribution per incremental paid ride, the pilot needs **100 additional paid rides per week** to break even. That equals about 2.2% of the lead station's observed weekly casual trips. Casual trip volume is a demand proxy. Validate stockouts, payments, variable costs, effects on nearby docks, and member service with operating data. Match comparison docks on recent trends, capacity, and geography, and randomize within matched pairs or clusters where practical.
+
+## Method
+
+Toronto Open Data provides trip ID, departure station and local start time, and rider type. The 2024 archive contains one annual CSV. The 2025 archive contains monthly CSVs with mixed UTF-8 and Windows-1252 encodings. Both are staged once, split by local start month, and canonicalized for checksum comparison. Trip facts preserve local wall-clock times because the source timestamps have no UTC offsets. Service date is the local departure date, including on clock-change weekends.
+
+| Layer | Grain and use |
+| --- | --- |
+| Raw | Official yearly ZIPs with original CSVs |
+| Staging | Typed monthly Parquet in `data/stage/`; an unassigned bucket holds unparseable or out-of-archive-year timestamps |
+| `fact_trip` | One accepted trip ID, sortable by service date and station |
+| `mart_station_daily` | One row per service date and departure station, with casual and member counts |
+| Serving Parquet | One file per service date under `data/warehouse/station_daily/`; DuckDB derives the date from Hive-style directory names |
+| Audit | `rejected_trip`, `archive_audit`, `pipeline_month`, and `pipeline_day` record reconciliation and rejected input |
+
+The SQL checks trip and station IDs, standardizes rider labels, trims station text, parses timestamps, and ranks duplicate trip rows deterministically. Cross-month trip ID collisions fail the transaction for investigation. The pipeline projects only fields needed to count and name departure stations, so end station, bike, model, duration and hourly grain add no rows to the mart.
+
+A month refresh replaces that month's warehouse rows in one transaction and leaves other months intact. Parquet files are replaced individually after the transaction. A per-month manifest is written after all daily files are present so an interrupted export can be repaired on rerun. For consistent multi-day reads during a refresh, query the DuckDB mart or wait for the export to finish.
+
+The shortlist uses 13 complete Monday–Sunday weeks. Eligibility requires at least four days with recorded starts in at least 10 weeks. The denominator is 13 weeks for every eligible station. The trend uses a four-week window at the network level. The monitor uses a date spine to expose gaps, identifies days with zero accepted rows or more than 1% attributable rejects, and lists month load timestamps. It monitors the historical backfill without assuming a publisher release deadline.
+
+## Warehouse results
+
+- **14,765,607 accepted trips**, of which **3,728,345** were casual, across **731 daily partitions**.
+- **544,412 station-day rows**, roughly **27.1× fewer** than the trip fact.
+- **7 rejected rows** in the 2025 source, with zero duplicate trip IDs and zero unassigned dates in these archive snapshots.
+- Two equivalent SQL queries count summer 2025 casual and member starts per station. On the same DuckDB instance, warm medians use nine alternating runs per query and fetch all results. Row scans come from DuckDB’s JSON profiler. The materialized daily table includes both fewer input rows and date ordering that supports row-group pruning. Timing depends on the machine and cache.
+
+## Reproduce locally
+
+Use Python 3.13 and allow several GB for downloads, temporary files, staging Parquet and the warehouse. Commands work inside a Python virtual environment. On Windows, use `py -3.13` if `python` resolves to the Microsoft Store.
+
+```sh
+python -m pip install -r requirements.txt
+python pipeline.py 2024-01
+python pipeline.py 2024-01 2025-12
+python report.py
+python -m http.server 8765 --directory docs
+```
+
+Open [the local dashboard](http://localhost:8765). The one-month run reads January trips from the annual download. The second run skips unchanged January and replays the remaining months in order. Use `--refresh` to check revised upstream archives and `--force` to rebuild chosen months. To validate the deliberately messy fixture and its replay:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+The report verifies all 24 months, exact equality between the mart and serving Parquet, and daily totals from fact through mart. It regenerates the Plotly/Leaflet dashboard data and CSVs. Visualization files are served from this repository's `docs/` folder through GitHub Pages. Raw files, staging and database files are excluded from Git.
+
+## Sources
+
+- City of Toronto and Toronto Parking Authority trip records. Contains information licensed under the Open Government Licence – Toronto. [Trip archive](https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/) · [Licence](https://open.toronto.ca/open-data-license/)
+- Bike Share Toronto's live GBFS station information, cached locally on first report run, provides most map coordinates. Six fallback coordinates from an archived public ArcGIS station layer cover selected stations absent in the live feed. One historical top-25 station remains unmapped. Station locations may have moved. [Live GBFS discovery feed](https://toronto.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) · [Archived station layer](https://services1.arcgis.com/9NvE8jKNWWlDGsUJ/ArcGIS/rest/services/Transit__Cycling__and_Safety_Access_in_Toronto_Neighbourhoods_WFL1/FeatureServer/1)
+- Bike Share Toronto describes the island stations and their service area. [Toronto Islands service](https://bikesharetoronto.com/toronto-islands/)

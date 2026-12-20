@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A Toronto Bike Share pilot shortlist, revenue scenario calculator, and warehouse health report.">
+  <title>Toronto Bike Share | Paid Ride Pilot</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script defer src="https://cdn.plot.ly/plotly-basic-3.4.0.min.js"></script>
+  <script defer src="dashboard.js"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to dashboard</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a href="#" class="brand"><span class="brand-mark" aria-hidden="true">↗</span> Toronto Bike Share</a>
+      <nav aria-label="Dashboard sections">
+        <a href="#stations">Stations</a>
+        <a href="#scenario">Break-even</a>
+        <a href="#quality">Pipeline</a>
+        <a class="repo" href="https://github.com/belowalo/toronto-bike-share-revenue">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main id="content" class="wrap">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">OPERATIONS CASE STUDY <span></span> TORONTO, ON</p>
+        <h1>Where should Toronto test for more paid rides?</h1>
+        <p class="intro">Use summer casual ride demand to pick stations for a bike rebalancing pilot, then estimate how many extra paid rides would cover the cost.</p>
+      </div>
+      <div class="hero-meta"><strong>2024–2025</strong><span>Historical trip data</span><span>Toronto Open Data</span></div>
+    </section>
+    <p id="load-status" role="status">Loading warehouse results…</p>
+    <section class="metrics" aria-label="Warehouse coverage">
+      <article><span>Completed trips</span><strong id="all-trips">—</strong><small>Accepted trips, 2024–2025</small></article>
+      <article><span>Casual trips</span><strong id="casual-trips">—</strong><small id="casual-context">Share of accepted trips</small></article>
+      <article><span>Eligible pilot stations</span><strong id="eligible-stations">—</strong><small>At least 4 active days in 10 of 13 weeks</small></article>
+      <article><span>Warehouse compression</span><strong id="compression">—</strong><small>Trip rows per station-day row</small></article>
+    </section>
+    <section id="stations" class="section">
+      <div class="section-head"><div><p class="eyebrow">PILOT SELECTION</p><h2>Start where casual demand is consistent</h2></div>
+        <a class="outline" href="station-shortlist.csv" download>Download shortlist ↓</a>
+      </div>
+      <p class="section-intro">Stations are ranked by average weekly casual starts across 13 complete weeks, June 2–August 31, 2025. Select a station to inspect its weekly history.</p>
+      <p class="finding"><strong>Start at Centre Island Ferry Dock.</strong> It averaged 4,490 casual starts a week. Six of the top seven stations were on the islands. York St / Queens Quay W ranked highest on the mainland.</p>
+      <div class="station-grid">
+        <article class="panel table-panel">
+          <h3>Top 10 stations for casual trip starts</h3>
+          <p>Summer 2025 · observed trips</p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Rank</th><th scope="col">Departure station</th><th scope="col">Casual / week</th><th scope="col">Casual share</th></tr></thead>
+              <tbody id="station-rows"></tbody>
+            </table>
+          </div>
+        </article>
+        <article class="panel map-panel">
+          <h3>Top 25 stations for casual trip starts</h3>
+          <p>Summer 2025 · circle size reflects weekly casual volume</p>
+          <div id="station-map" aria-label="Map of highly ranked Bike Share Toronto stations"></div>
+          <small id="map-note">Station locations from Bike Share Toronto’s public feed.</small>
+        </article>
+      </div>
+      <article class="panel trend-panel">
+        <div class="panel-head">
+          <div><h3 id="trend-title">Weekly completed trips by rider type</h3>
+          <p>Toronto Bike Share · Jan 2024–Dec 2025 · complete Monday–Sunday weeks</p></div>
+          <label for="station-select">View<select id="station-select"><option value="">Entire network</option></select></label>
+        </div>
+        <div id="trend" aria-labelledby="trend-title"></div>
+      </article>
+    </section>
+    <section id="scenario" class="section">
+      <div class="section-head"><div><p class="eyebrow">PILOT ECONOMICS</p><h2>How many extra rides would break even?</h2></div></div>
+      <p class="section-intro">Enter a weekly rebalancing cost and contribution per additional paid ride. The defaults are illustrative and can be replaced with operating estimates.</p>
+      <div class="scenario-grid">
+        <article class="panel calculator">
+          <h3>Weekly pilot scenario</h3>
+          <div class="inputs">
+            <label for="cost">Incremental operating cost (CAD)<input id="cost" type="number" min="0" step="10" value="300"></label>
+            <label for="margin">Contribution per extra paid ride (CAD)<input id="margin" type="number" min="0.01" step="0.25" value="3"></label>
+          </div>
+          <div class="result" aria-live="polite"><strong id="break-even">100</strong><div>extra paid rides per week<span id="break-context"></span></div></div>
+        </article>
+        <article class="panel decision">
+          <h3>How to evaluate the pilot</h3>
+          <ol>
+            <li>Check recent empty-dock periods and confirm spare rebalancing capacity at shortlisted stations.</li>
+            <li>Match on pre-pilot demand and capacity. Group nearby docks with shared riders and randomize where practical.</li>
+            <li>Track paid rides and realized contribution against controls. Monitor nearby stations for displaced trips and member service for declines.</li>
+          </ol>
+          <p>Completed trips measure observed demand. The public trip data contain neither payment amounts nor attempted rentals.</p>
+        </article>
+      </div>
+    </section>
+    <section id="quality" class="section">
+      <div class="section-head"><div><p class="eyebrow">PIPELINE MONITOR</p><h2>Coverage and data quality</h2></div>
+        <a class="outline" href="pipeline-health.csv" download>Download daily checks ↓</a>
+      </div>
+      <p class="section-intro">Daily checks cover the last two full archive years in this case study. Review flags identify missing data, zero accepted rows, and rejection rates above 1%.</p>
+      <div class="metrics quality-metrics" aria-label="Pipeline health counts">
+        <article><span>Expected daily partitions</span><strong id="expected">—</strong><small>Jan 2024–Dec 2025</small></article>
+        <article><span>Missing or flagged days</span><strong id="flagged">—</strong><small id="flags-detail">Across the loaded archives</small></article>
+        <article><span>Rows rejected before the mart</span><strong id="rejected">—</strong><small id="reject-detail">Invalid, duplicate, and unassigned rows</small></article>
+      </div>
+      <article class="panel health-panel">
+        <div class="panel-head"><div><h3>Archive months and daily check results</h3><p id="health-detail">Select a month to inspect its daily partitions.</p></div>
+          <label for="health-select">Month<select id="health-select"></select></label></div>
+        <div class="table-scroll">
+          <table><thead><tr><th scope="col">Trip date</th><th scope="col">Raw rows</th><th scope="col">Accepted</th><th scope="col">Rejected</th><th scope="col">Status</th></tr></thead>
+          <tbody id="health-rows"></tbody></table>
+        </div>
+      </article>
+      <article class="panel benchmark">
+        <h3>Same summer station totals from two warehouse tables</h3>
+        <p>June 2–August 31, 2025 · equivalent SQL results · median of nine warm runs per query on one machine</p>
+        <div class="table-scroll">
+          <table><thead><tr><th scope="col">Query input</th><th scope="col">DuckDB rows scanned</th><th scope="col">Median query time</th></tr></thead>
+          <tbody id="benchmark-rows"></tbody></table>
+        </div>
+      </article>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap footer-inner">
+      <p><strong>Toronto Bike Share</strong><br>Independent portfolio case study</p>
+      <div><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Trip data</a>
+        <a href="https://open.toronto.ca/open-data-license/">Open Government Licence – Toronto</a>
+        <a href="https://github.com/belowalo/toronto-bike-share-revenue#method">Method and SQL ↗</a></div>
+    </div>
+  </footer>
+</body>
+</html>
