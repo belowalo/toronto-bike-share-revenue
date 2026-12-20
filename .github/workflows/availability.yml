@@ -1,0 +1,46 @@
+name: Capture Bike Share station availability
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - availability.py
+      - .github/workflows/availability.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: station-availability
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r requirements.txt
+      - name: Open the station observations branch
+        run: |
+          if git ls-remote --exit-code --heads origin codex/station-observations >/dev/null; then
+            git fetch origin codex/station-observations
+            git worktree add --detach data/availability-history FETCH_HEAD
+          else
+            git worktree add --detach data/availability-history HEAD
+            git -C data/availability-history switch --orphan station-observations-seed
+          fi
+      - run: python availability.py collect --snapshots data/availability-history/snapshots
+      - name: Save a new hourly observation
+        run: |
+          cd data/availability-history
+          git add snapshots
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Save station availability observation'
+          git push origin HEAD:refs/heads/codex/station-observations

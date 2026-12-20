@@ -12,25 +12,27 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
   <script defer src="https://cdn.plot.ly/plotly-basic-3.4.0.min.js"></script>
+  <script defer src="pilot.js"></script>
   <script defer src="dashboard.js"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to dashboard</a>
   <header class="site-header">
     <div class="wrap header-inner">
-      <a href="#" class="brand"><span class="brand-mark" aria-hidden="true">↗</span> Toronto Bike Share</a>
+      <a href="#" class="brand">Toronto Bike Share</a>
       <nav aria-label="Dashboard sections">
         <a href="#stations">Stations</a>
-        <a href="#scenario">Break-even</a>
+        <a href="#scorecard">Pilot scorecard</a>
         <a href="#quality">Pipeline</a>
-        <a class="repo" href="https://github.com/belowalo/toronto-bike-share-revenue">GitHub ↗</a>
+        <a href="case-study.html">Case study</a>
+        <a class="repo" href="https://github.com/belowalo/toronto-bike-share-revenue">GitHub</a>
       </nav>
     </div>
   </header>
   <main id="content" class="wrap">
     <section class="hero">
       <div>
-        <p class="eyebrow">OPERATIONS CASE STUDY <span></span> TORONTO, ON</p>
+        <p class="eyebrow">TORONTO, ON</p>
         <h1>Where should Toronto test for more paid rides?</h1>
         <p class="intro">Use summer casual ride demand to pick stations for a bike rebalancing pilot, then estimate how many extra paid rides would cover the cost.</p>
       </div>
@@ -45,7 +47,7 @@
     </section>
     <section id="stations" class="section">
       <div class="section-head"><div><p class="eyebrow">PILOT SELECTION</p><h2>Start where casual demand is consistent</h2></div>
-        <a class="outline" href="station-shortlist.csv" download>Download shortlist ↓</a>
+        <a class="outline" href="station-shortlist.csv" download>Download shortlist</a>
       </div>
       <p class="section-intro">Stations are ranked by average weekly casual starts across 13 complete weeks, June 2–August 31, 2025. Select a station to inspect its weekly history.</p>
       <p class="finding"><strong>Start at Centre Island Ferry Dock.</strong> It averaged 4,490 casual starts a week. Six of the top seven stations were on the islands. York St / Queens Quay W ranked highest on the mainland.</p>
@@ -67,6 +69,18 @@
           <small id="map-note">Station locations from Bike Share Toronto’s public feed.</small>
         </article>
       </div>
+      <article id="availability" class="panel availability-panel">
+        <h3>Station availability and pilot priority</h3>
+        <p>Combines summer 2025 casual demand with recent hourly observations from 7 a.m. through 9:59 p.m. Toronto time. The empty share measures samples with zero bikes while rentals were enabled.</p>
+        <p id="availability-status" role="status">Loading station observations…</p>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th scope="col">Priority</th><th scope="col">Station</th><th scope="col">Casual / week</th><th scope="col">Empty samples</th><th scope="col">Empty share</th></tr></thead>
+            <tbody id="availability-rows"></tbody>
+          </table>
+        </div>
+        <p class="availability-note">A station needs 40 valid observations across at least 7 days and coverage in 70% of collected daytime hours to qualify. Recent observations reflect current conditions. Recheck during the pilot season.</p>
+      </article>
       <article class="panel trend-panel">
         <div class="panel-head">
           <div><h3 id="trend-title">Weekly completed trips by rider type</h3>
@@ -99,9 +113,37 @@
         </article>
       </div>
     </section>
+    <section id="scorecard" class="section">
+      <div class="section-head"><div><h2>Pilot scorecard</h2></div></div>
+      <p class="section-intro">Compare equivalent weeks before and during the pilot at treated stations and similar untreated stations. Use four disjoint groups so trips near a pilot dock are counted only once.</p>
+      <article class="panel comparator">
+        <div class="panel-head">
+          <div><h3>Find a potential comparison dock</h3><p>Screen using summer 2025 weekly casual volume, rider mix, and distance. Confirm recent parallel trends, similar capacity, and untreated status before using a match.</p></div>
+          <label for="match-station">Pilot station<select id="match-station"></select></label>
+        </div>
+        <p id="match-result" role="status"></p>
+      </article>
+      <article class="panel scorecard">
+        <div class="panel-head">
+          <div><h3>Enter weekly averages</h3><p>Use payment records for paid starts and contribution after trip-level variable costs, before pilot costs.</p></div>
+          <div class="score-actions"><button class="outline" id="score-example" type="button">Load example</button><button class="outline" id="score-clear" type="button">Clear</button></div>
+        </div>
+        <form id="pilot-form">
+          <div class="table-scroll">
+            <table>
+              <thead><tr><th scope="col">Measure</th><th scope="col">Treated before</th><th scope="col">Treated during</th><th scope="col">Control before</th><th scope="col">Control during</th></tr></thead>
+              <tbody id="pilot-inputs"></tbody>
+            </table>
+          </div>
+          <label class="pilot-cost" for="pilot-cost">Extra weekly rebalancing cost (CAD)<input id="pilot-cost" type="number" min="0" step="any" placeholder="0"></label>
+          <p id="score-context" role="status">Enter measured inputs or load the illustrative example.</p>
+          <dl id="pilot-results" class="pilot-results" aria-live="polite"></dl>
+        </form>
+      </article>
+    </section>
     <section id="quality" class="section">
       <div class="section-head"><div><p class="eyebrow">PIPELINE MONITOR</p><h2>Coverage and data quality</h2></div>
-        <a class="outline" href="pipeline-health.csv" download>Download daily checks ↓</a>
+        <a class="outline" href="pipeline-health.csv" download>Download daily checks</a>
       </div>
       <article class="panel freshness-panel" aria-labelledby="freshness-title">
         <div class="panel-head">
@@ -144,7 +186,7 @@
       <p><strong>Toronto Bike Share</strong><br>Independent portfolio case study</p>
       <div><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Trip data</a>
         <a href="https://open.toronto.ca/open-data-licence/">Contains information licensed under the Open Government Licence – Toronto</a>
-        <a href="https://github.com/belowalo/toronto-bike-share-revenue#method">Method and SQL ↗</a></div>
+        <a href="https://github.com/belowalo/toronto-bike-share-revenue#method">Method and SQL</a></div>
     </div>
   </footer>
 </body>

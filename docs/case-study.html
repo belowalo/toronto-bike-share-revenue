@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Toronto Bike Share portfolio case study on pilot station selection, break-even, and a measured DuckDB benchmark.">
+  <title>Toronto Bike Share | Case study</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a href="./" class="brand">Toronto Bike Share</a>
+      <nav aria-label="Project links">
+        <a href="./">Dashboard</a>
+        <a href="./#scorecard">Pilot scorecard</a>
+        <a class="repo" href="https://github.com/belowalo/toronto-bike-share-revenue">GitHub</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap case-study">
+    <p class="eyebrow">PORTFOLIO CASE STUDY</p>
+    <h1>Where should Toronto test for more paid rides?</h1>
+    <p class="case-lead"><strong>Start with an availability audit at Centre Island Ferry Dock.</strong> It averaged 4,490 casual departures per week in summer 2025. York St / Queens Quay W was the highest-demand mainland candidate, at 937 per week.</p>
+    <section class="metrics case-metrics" aria-label="Project results">
+      <article><span>Break-even threshold</span><strong>100 rides</strong><small>Per week at CAD 300 in added costs and CAD 3 contribution per ride</small></article>
+      <article><span>Measured query speedup</span><strong>7.8×</strong><small>13.69 ms to 1.76 ms in a warm DuckDB benchmark</small></article>
+      <article><span>Warehouse backfill</span><strong>14.77M trips</strong><small>731 daily partitions across 2024–2025</small></article>
+    </section>
+    <section class="case-section">
+      <h2>Choose a pilot station</h2>
+      <p>Rank stations by casual departures over 13 summer weeks. Check whether high-demand stations actually run out of bikes using hourly status observations. The dashboard ranks candidates by demand and empty-sample share once there is enough coverage. Recheck availability in the season when the pilot will run.</p>
+      <a href="./#availability">See station availability</a>
+    </section>
+    <section class="case-section">
+      <h2>Test whether rebalancing pays</h2>
+      <p>Compare changes in paid starts at pilot and untreated stations with similar pre-pilot trends. Include nearby docks to check whether riders simply shifted locations. Subtract the extra operating cost from the change in contribution. The 100-ride threshold is an illustrative scenario. Measured results require operator payment and cost records.</p>
+      <a href="./#scorecard">Open the pilot scorecard</a>
+    </section>
+    <section class="case-section">
+      <h2>Make the analysis reproducible</h2>
+      <p>Loaded the trip archives into DuckDB, standardized rider labels and mixed-encoding files, and built a station-day aggregate. The same summer query returned identical totals while scanning 202,520 aggregate rows versus 3,337,383 trip rows. The incremental pipeline skips unchanged months, and the dashboard flags overdue source partitions.</p>
+      <a href="./#quality">See the benchmark and pipeline monitor</a>
+    </section>
+  </main>
+  <footer><div class="wrap footer-inner">
+    <p>Independent portfolio case study</p>
+    <div><a href="https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/">Toronto Open Data trip archives</a>
+      <a href="https://open.toronto.ca/open-data-licence/">Contains information licensed under the Open Government Licence – Toronto</a></div>
+  </div></footer>
+</body>
+</html>

@@ -119,6 +119,7 @@ function renderStations() {
   const top = dataset.shortlist.slice(0, 25);
   const mapped = top.filter(s => s.lat !== null && s.lon !== null);
   const map = L.map("station-map", { scrollWheelZoom: false }).setView([43.650, -79.397], 12);
+  map.attributionControl.setPrefix(false);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a>",
     maxZoom: 19,
@@ -214,6 +215,36 @@ async function renderFreshness() {
   }
 }
 
+async function renderAvailability() {
+  try {
+    const response = await fetch("availability.json", { cache: "no-cache" });
+    if (!response.ok) throw new Error("Availability report unavailable");
+    const report = await response.json();
+    if (!report.latest_snapshot) {
+      put("availability-status", "Waiting for the first published observation.");
+      return;
+    }
+    const checked = new Date(report.latest_snapshot).toLocaleString("en-CA", { timeZone: "America/Toronto", timeZoneName: "short" });
+    const stale = Date.now() - report.latest_snapshot > 36 * 60 * 60 * 1000;
+    const coverage = `${number.format(report.snapshots)} network snapshots in the last 28 days. Latest collection: ${checked}.`;
+    const summary = stale ? "Collection is out of date."
+      : report.ranked_count ? `${report.ranked_count} stations qualify for the combined ranking.`
+      : "Collecting history. Stations below are shown in summer demand order until enough availability observations are recorded.";
+    put("availability-status", `${summary} ${coverage}`);
+    const rows = byId("availability-rows");
+    for (const station of report.candidates.slice(0, 10)) {
+      const row = rows.insertRow();
+      cell(row, stale ? "—" : (station.availability_rank ?? "—"));
+      cell(row, station.station_name);
+      cell(row, decimal.format(station.weekly_casual));
+      cell(row, station.valid_hours ? `${station.empty_hours} / ${station.valid_hours}` : "—");
+      cell(row, station.empty_share === null ? "—" : percent.format(station.empty_share));
+    }
+  } catch {
+    put("availability-status", "Station observations are temporarily unavailable.");
+  }
+}
+
 function renderHealth() {
   const select = byId("health-select");
   const months = [...new Set(dataset.health.map(day => day.service_date.slice(0, 7)))];
@@ -271,9 +302,11 @@ async function initialize() {
   put("eligible-stations", number.format(dataset.shortlist.length));
   put("compression", `${decimal.format(total / mart_rows)}×`);
   renderStations();
+  initPilotComparator(dataset.shortlist);
   renderTrends();
   renderHealth();
   void renderFreshness();
+  void renderAvailability();
   for (const field of ["cost", "margin"]) byId(field).addEventListener("input", calculate);
   calculate();
   put("load-status", "");

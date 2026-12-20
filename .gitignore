@@ -4,3 +4,4 @@ __pycache__/
 data/
 *.wal
 docs/freshness.json
+docs/availability.json

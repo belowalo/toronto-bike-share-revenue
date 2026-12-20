@@ -1,6 +1,6 @@
 # Toronto Bike Share paid-ride pilot
 
-[Open the interactive dashboard](https://belowalo.github.io/toronto-bike-share-revenue/) · [Pipeline monitor](https://belowalo.github.io/toronto-bike-share-revenue/#quality) · [Download the station shortlist](docs/station-shortlist.csv)
+[Read the one-page case study](https://belowalo.github.io/toronto-bike-share-revenue/case-study.html) · [Open the interactive dashboard](https://belowalo.github.io/toronto-bike-share-revenue/) · [Pipeline monitor](https://belowalo.github.io/toronto-bike-share-revenue/#quality) · [Download the station shortlist](docs/station-shortlist.csv)
 
 **Business decision.** Which departure stations should Bike Share Toronto investigate for a bike rebalancing pilot, and how many incremental paid rides would cover the weekly cost?
 
@@ -29,6 +29,14 @@ The shortlist uses 13 complete Monday–Sunday weeks. Eligibility requires at le
 
 The source freshness monitor runs daily in GitHub Actions and checks all calendar dates in the three most recent completed Toronto months against the actual departure dates in the upstream archives. It flags incomplete coverage starting on the 16th of the following month, using the Toronto Parking Authority's [documented release target](https://www.toronto.ca/legdocs/mmis/2020/ie/bgrd/backgroundfile-158245.pdf#page=3). Archive validators let unchanged sources reuse cached date coverage. If an archive cannot be verified or the snapshot is over 48 hours old, the dashboard shows that the check is unavailable.
 
+### Station availability and pilot measurement
+
+An hourly GitHub Action collects GBFS station status and persists one compressed partition per UTC hour on the [station observations branch](https://github.com/belowalo/toronto-bike-share-revenue/tree/codex/station-observations). The dashboard publishes results from the prior 28 days. It uses Toronto-local hours 07:00–21:59 and excludes closed or uninstalled stations and station reports more than 15 minutes old. Empty share is the fraction of valid samples with no vehicles available. Hourly samples estimate exposure to stockouts and can miss shorter outages.
+
+The combined priority ranking gives equal weight to historical casual volume percentile and the recent empty-share percentile. A station qualifies after 40 valid samples across at least seven dates and observations in at least 70% of collected daytime hours. The dashboard shows the number of collected samples so scheduling gaps remain visible. Summer demand and current availability describe different periods.
+
+The scorecard screens potential controls within 0.8–3 km on the same side of the harbour, with 0.5–2× the pilot station's casual volume and a casual share within 20 percentage points. A historical match is a starting point for a more rigorous pre-pilot trend and capacity check. The scorecard uses difference-in-differences on operator-supplied weekly averages. Enter nearby paid rides as a separate group to measure possible displacement. For the contribution measure use the total across the pilot and nearby docks, then subtract incremental rebalancing costs. The example is simulated.
+
 ## Warehouse results
 
 - **14,765,607 accepted trips**, of which **3,728,345** were casual, across **731 daily partitions**.
@@ -46,6 +54,8 @@ python pipeline.py 2024-01
 python pipeline.py 2024-01 2025-12
 python report.py
 python freshness.py
+python availability.py collect
+python availability.py report
 python -m http.server 8765 --directory docs
 ```
 

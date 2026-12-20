@@ -35,6 +35,13 @@ jobs:
           key: source-coverage-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: source-coverage-v1-
       - run: python freshness.py
+      - name: Load saved station observations
+        run: |
+          if git ls-remote --exit-code --heads origin codex/station-observations >/dev/null; then
+            git fetch --depth=1 origin codex/station-observations
+            git worktree add --detach data/availability-history FETCH_HEAD
+          fi
+      - run: python availability.py report --snapshots data/availability-history/snapshots
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
