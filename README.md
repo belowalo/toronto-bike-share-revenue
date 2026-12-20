@@ -32,7 +32,7 @@ The shortlist uses 13 complete Monday–Sunday weeks. Eligibility requires at le
 - **14,765,607 accepted trips**, of which **3,728,345** were casual, across **731 daily partitions**.
 - **544,412 station-day rows**, roughly **27.1× fewer** than the trip fact.
 - **7 rejected rows** in the 2025 source, with zero duplicate trip IDs and zero unassigned dates in these archive snapshots.
-- Two equivalent SQL queries count summer 2025 casual and member starts per station. On the same DuckDB instance, warm medians use nine alternating runs per query and fetch all results. Row scans come from DuckDB’s JSON profiler. The materialized daily table includes both fewer input rows and date ordering that supports row-group pruning. Timing depends on the machine and cache.
+- The summer station query returned identical counts from both tables. In the published run, the daily mart scanned **202,520 rows** versus **3,337,383** for the trip fact and reduced the warm median from **13.69 ms to 1.76 ms**. Both queries used the same DuckDB instance, nine alternating runs, and full result fetches. Scan counts come from DuckDB’s JSON profiler. Timing depends on the machine and cache.
 
 ## Reproduce locally
 
@@ -56,6 +56,6 @@ The report verifies all 24 months, exact equality between the mart and serving P
 
 ## Sources
 
-- City of Toronto and Toronto Parking Authority trip records. Contains information licensed under the Open Government Licence – Toronto. [Trip archive](https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/) · [Licence](https://open.toronto.ca/open-data-license/)
+- City of Toronto and Toronto Parking Authority trip records. Contains information licensed under the Open Government Licence – Toronto. [Trip archive](https://open.toronto.ca/dataset/bike-share-toronto-ridership-data/) · [Licence](https://open.toronto.ca/open-data-licence/)
 - Bike Share Toronto's live GBFS station information, cached locally on first report run, provides most map coordinates. Six fallback coordinates from an archived public ArcGIS station layer cover selected stations absent in the live feed. One historical top-25 station remains unmapped. Station locations may have moved. [Live GBFS discovery feed](https://toronto.publicbikesystem.net/customer/gbfs/v3.0/gbfs.json) · [Archived station layer](https://services1.arcgis.com/9NvE8jKNWWlDGsUJ/ArcGIS/rest/services/Transit__Cycling__and_Safety_Access_in_Toronto_Neighbourhoods_WFL1/FeatureServer/1)
 - Bike Share Toronto describes the island stations and their service area. [Toronto Islands service](https://bikesharetoronto.com/toronto-islands/)
