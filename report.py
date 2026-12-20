@@ -95,17 +95,33 @@ def verify(db):
            OR p.accepted_rows IS DISTINCT FROM coalesce(m.n, 0)
            OR p.raw_rows <> p.accepted_rows + p.invalid_rows + p.duplicate_rows
     """).fetchone()[0]
+    grain_differences = db.execute("""
+        WITH expected AS (
+            SELECT service_date, station_id,
+                   count(*) FILTER (WHERE rider_type = 'casual') AS casual_trips,
+                   count(*) FILTER (WHERE rider_type = 'member') AS member_trips
+            FROM fact_trip GROUP BY service_date, station_id
+        )
+        SELECT count(*)
+        FROM expected e FULL OUTER JOIN mart_station_daily m USING (service_date, station_id)
+        WHERE e.casual_trips IS DISTINCT FROM m.casual_trips
+           OR e.member_trips IS DISTINCT FROM m.member_trips
+    """).fetchone()[0]
     months, days = db.execute("""
         SELECT (SELECT count(*) FROM pipeline_month), (SELECT count(*) FROM pipeline_day)
     """).fetchone()
-    if mismatch or totals or (months, days) != (24, 731):
-        raise ValueError(f"Warehouse check failed: {mismatch} export differences, {totals} reconciliation errors, {months} months, {days} days")
+    if mismatch or totals or grain_differences or (months, days) != (24, 731):
+        raise ValueError(
+            f"Warehouse check failed: {mismatch} Parquet differences, "
+            f"{grain_differences} station-day differences, {totals} daily reconciliation errors, "
+            f"{months} months, {days} days"
+        )
     print(f"Verified {months} months, {days} daily partitions and exact Parquet/mart equality")
 
 
 def write_csv(path, data):
     with path.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=list(data[0]))
+        writer = csv.DictWriter(f, fieldnames=list(data[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(data)
 

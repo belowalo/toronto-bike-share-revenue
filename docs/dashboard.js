@@ -33,8 +33,15 @@ function renderTrends() {
     return;
   }
 
-  const weeks = dataset.weekly.map(row => row.week);
-  const stationWeeks = new Map((dataset.station_weeks[activeStation] || [])
+  const stationSeries = dataset.station_weeks[activeStation] || [];
+  const firstStationWeek = stationSeries[0]?.[0];
+  const lastStationWeek = stationSeries.at(-1)?.[0];
+  const weeks = dataset.weekly.map(row => row.week)
+    .filter(week => !station || (week >= firstStationWeek && week <= lastStationWeek));
+  put("trend-context", station
+    ? `Toronto Bike Share · weeks starting ${firstStationWeek} to ${lastStationWeek} · missing weeks are gaps`
+    : "Toronto Bike Share · Jan 2024–Dec 2025 · complete Monday–Sunday weeks");
+  const stationWeeks = new Map(stationSeries
     .map(([week, casual, member]) => [week, { casual_trips: casual, member_trips: member }]));
   const records = station ? weeks.map(week => stationWeeks.get(week)) : dataset.weekly;
   const trace = (key, name, color) => ({
@@ -112,8 +119,8 @@ function renderStations() {
   const top = dataset.shortlist.slice(0, 25);
   const mapped = top.filter(s => s.lat !== null && s.lon !== null);
   const map = L.map("station-map", { scrollWheelZoom: false }).setView([43.650, -79.397], 12);
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a> &copy; <a href='https://carto.com/attributions'>CARTO</a>",
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: "&copy; <a href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a>",
     maxZoom: 19,
   }).addTo(map);
   const bounds = [];
