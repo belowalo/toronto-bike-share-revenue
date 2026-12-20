@@ -226,9 +226,11 @@ async function renderAvailability() {
     }
     const checked = new Date(report.latest_snapshot).toLocaleString("en-CA", { timeZone: "America/Toronto", timeZoneName: "short" });
     const stale = Date.now() - report.latest_snapshot > 36 * 60 * 60 * 1000;
-    const coverage = `${number.format(report.snapshots)} network snapshots in the last 28 days. Latest collection: ${checked}.`;
+    const snapshotLabel = report.snapshots === 1 ? "snapshot" : "snapshots";
+    const rankedLabel = report.ranked_count === 1 ? "station qualifies" : "stations qualify";
+    const coverage = `${number.format(report.snapshots)} network ${snapshotLabel} in the last 28 days. Latest collection: ${checked}.`;
     const summary = stale ? "Collection is out of date."
-      : report.ranked_count ? `${report.ranked_count} stations qualify for the combined ranking.`
+      : report.ranked_count ? `${report.ranked_count} ${rankedLabel} for the combined ranking.`
       : "Collecting history. Stations below are shown in summer demand order until enough availability observations are recorded.";
     put("availability-status", `${summary} ${coverage}`);
     const rows = byId("availability-rows");
