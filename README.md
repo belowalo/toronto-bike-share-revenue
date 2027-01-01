@@ -1,14 +1,24 @@
-# Toronto Bike Share paid-ride pilot
+# Toronto Bike Share · Where to test rebalancing
 
 [Read the one-page case study](https://belowalo.github.io/toronto-bike-share-revenue/case-study.html) · [Open the interactive dashboard](https://belowalo.github.io/toronto-bike-share-revenue/) · [Pipeline monitor](https://belowalo.github.io/toronto-bike-share-revenue/#quality) · [Download the station shortlist](docs/station-shortlist.csv)
 
-**Business decision.** Which departure stations should Bike Share Toronto investigate for a bike rebalancing pilot, and how many incremental paid rides would cover the weekly cost?
+**Centre Island Ferry Dock** is the first place I’d check for bike shortages. It averaged **4,490 casual departures per week** over 13 weeks from June 2 through August 31, 2025. Six of the seven busiest stations for casual departures were on the islands.
 
-Centre Island Ferry Dock averaged **4,490 casual starts per week** from June 2 through August 31, 2025, followed by Ward's Island Ferry Dock at **1,690** and Centre Island at **1,661**. Six of the top seven were island stations. Start availability and cost discovery at Centre Island Ferry Dock. Include York St / Queens Quay W as a separate mainland candidate and account for the different operating conditions. Stations whose riders can divert between docks should be assigned together in an experiment.
+| Station | Weekly casual departures | Pilot role |
+| --- | ---: | --- |
+| Centre Island Ferry Dock | 4,490 | Check bike availability at peak times |
+| Ward's Island Ferry Dock | 1,690 | Check whether riders switch docks |
+| Centre Island | 1,661 | Track nearby demand during the pilot |
 
-At an illustrative CAD 300 per week and CAD 3 contribution per incremental paid ride, the pilot needs **100 additional paid rides per week** to break even. That equals about 2.2% of the lead station's observed weekly casual trips. Casual trip volume is a demand proxy. Validate stockouts, payments, variable costs, effects on nearby docks, and member service with operating data. Match comparison docks on recent trends, capacity, and geography, and randomize within matched pairs or clusters where practical.
+## What would justify a pilot?
 
-## Method
+Use the dashboard to vary weekly operating costs and contribution per additional ride. At CAD 300 per week and CAD 3 per ride, the pilot needs **100 additional paid rides per week**, about 2.2% of the lead station’s observed casual volume.
+
+Departures measure completed trips. They cannot show how many people walked away from an empty dock. Verify stockouts, payment mix, variable costs and member service before estimating returns. Treat nearby docks as a group so a shift between stations does not count as new demand. Assess York St / Queens Quay W separately as a mainland candidate.
+
+## Data pipeline
+
+Python and DuckDB processed **14,765,607 trips** from 2024 and 2025. A daily station table returned the same summer counts as the trip table while cutting the median warm query time from **13.69 ms to 1.76 ms** in the [local benchmark](#warehouse-results).
 
 Toronto Open Data provides trip ID, departure station and local start time, and rider type. The 2024 archive contains one annual CSV. The 2025 archive contains monthly CSVs with mixed UTF-8 and Windows-1252 encodings. Both are staged once, split by local start month, and canonicalized for checksum comparison. Trip facts preserve local wall-clock times because the source timestamps have no UTC offsets. Service date is the local departure date, including on clock-change weekends.
 
